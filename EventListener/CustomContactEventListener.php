@@ -40,12 +40,14 @@ class CustomContactEventListener implements EventSubscriberInterface
         $hasSelectListContact = false;
         $labelSelectListContact = '';
         $selectedContact = false;
+        $listedContacts = [];
 
         // we verify the select contact exists
         foreach ($fields as $field) {
             if (isset($field['type']) && $field['type'] === 'select-contact') {
                 $hasSelectListContact = true;
                 $labelSelectListContact = $field['label'];
+                $listedContacts = array_map('trim', array_column($field['Liste email contact'] ?? [], 'email'));
                 break;
             }
         }
@@ -53,7 +55,7 @@ class CustomContactEventListener implements EventSubscriberInterface
         // and we verify the user selected a value in this select
         if ($hasSelectListContact !== false) {
             foreach ($event->getFields() as $key => $field) {
-                if ($labelSelectListContact === $key && filter_var($field, FILTER_VALIDATE_EMAIL)) {
+                if ($labelSelectListContact === $key && is_string($field) && in_array($field, $listedContacts, true) && filter_var($field, FILTER_VALIDATE_EMAIL)) {
                     $selectedContact = $field;
                     break;
                 }
