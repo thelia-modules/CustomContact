@@ -1,17 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace CustomContact\Event;
 
 use CustomContact\Model\CustomContact;
 
 class CustomContactEvent
 {
-    const SUBMIT = 'custom_contact_event_submit_form';
+    public const SUBMIT = 'custom_contact_event_submit_form';
 
+    /**
+     * @param array<string, mixed> $fields
+     * @param array<string, mixed> $fileFields
+     */
     public function __construct(
         private CustomContact $customContact,
         private array $fields,
-        private array $fileFields
+        private array $fileFields,
     ) {
     }
 
@@ -20,31 +26,38 @@ class CustomContactEvent
         return $this->customContact;
     }
 
-    public function setCustomContact(CustomContact $customContact): CustomContactEvent
+    public function setCustomContact(CustomContact $customContact): self
     {
         $this->customContact = $customContact;
+
         return $this;
     }
 
+    /** @return array<string, mixed> */
     public function getFields(): array
     {
         return $this->fields;
     }
 
-    public function setFields(array $fields): CustomContactEvent
+    /** @param array<string, mixed> $fields */
+    public function setFields(array $fields): self
     {
         $this->fields = $fields;
+
         return $this;
     }
 
+    /** @return array<string, mixed> */
     public function getFileFields(): array
     {
         return $this->fileFields;
     }
 
-    public function setFileFields(array $fileFields): CustomContactEvent
+    /** @param array<string, mixed> $fileFields */
+    public function setFileFields(array $fileFields): self
     {
         $this->fileFields = $fileFields;
+
         return $this;
     }
 }

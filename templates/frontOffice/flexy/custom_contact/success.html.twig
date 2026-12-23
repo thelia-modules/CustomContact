@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="container-s pt-8 pb-14 lg:pt-12 lg:pb-30">
+        <p>{{ successMessage ?: 'Your message was sent successfully !'|trans({}, 'customcontact.fo.flexy') }}</p>
+    </div>
+{% endblock %}

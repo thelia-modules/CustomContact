@@ -7,9 +7,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- custom_contact
 -- ---------------------------------------------------------------------
 
-DROP TABLE IF EXISTS `custom_contact`;
-
-CREATE TABLE `custom_contact`
+CREATE TABLE IF NOT EXISTS `custom_contact`
 (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `title` VARCHAR(255),

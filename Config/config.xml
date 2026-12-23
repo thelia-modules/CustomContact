@@ -3,21 +3,5 @@
 <config xmlns="http://thelia.net/schema/dic/config"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://thelia.net/schema/dic/config http://thelia.net/schema/dic/config/thelia-1.0.xsd">
-
-    <loops>
-        <loop name="custom_contact_loop" class="CustomContact\Loop\CustomContactLoop" />
-        <loop name="custom_contact_field_loop" class="CustomContact\Loop\CustomContactFieldLoop" />
-    </loops>
-
-    <!--
-    <exports>
-
-    </exports>
-    -->
-
-    <!--
-    <imports>
-
-    </imports>
-    -->
+    <!-- Services, hooks, forms and listeners are registered by CustomContact::configureServices(). -->
 </config>

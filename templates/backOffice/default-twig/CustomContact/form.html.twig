@@ -1,0 +1,227 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Form configuration'|trans({}, 'customcontact.bo.default-twig') }}{% endblock %}
+{% block body_testid %}custom-contact-form-page{% endblock %}
+
+{% block head_extra %}
+    {# See https://github.com/json-editor/json-editor #}
+    <script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2.17.4/dist/jsoneditor.js"
+            integrity="sha256-X3EsUrHKApnFCVdqpl6nD5F24X9dTakpBnDR2blxmdc=" crossorigin="anonymous"></script>
+    <style>
+        #editor_holder .card {
+            background-color: transparent;
+        }
+
+        .je-object__container {
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #efefef;
+        }
+
+        h3.je-object__title {
+            margin-bottom: 10px;
+        }
+    </style>
+{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-1">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans({}, 'customcontact.bo.default-twig') }}</a></li>
+            <li class="breadcrumb-item"><a href="/admin/modules">{{ 'Modules'|trans({}, 'customcontact.bo.default-twig') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ module_url }}">{{ 'CustomContact List'|trans({}, 'customcontact.bo.default-twig') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ pageTitle }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% form_theme form with bo_form_themes only %}
+
+    <div class="container-fluid" data-testid="custom-contact-form">
+        <h1 class="h4 mb-3">{{ pageTitle }}</h1>
+
+        <div class="card">
+            <div class="card-body">
+                {% if form_error_message %}
+                    <div class="alert alert-danger" data-testid="custom-contact-error">{{ form_error_message }}</div>
+                {% endif %}
+
+                {{ form_start(form, { action: save_url, method: 'post' }) }}
+                    {{ form_widget(form.id) }}
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.code, { help: form.code.vars.label_attr.help ?? null }) }}
+                    {{ form_row(form.receiver_email, { help: form.receiver_email.vars.label_attr.help ?? null }) }}
+                    {{ form_row(form.return_url) }}
+                    {{ form_row(form.success_message) }}
+
+                    {# The JSON editor below writes the field configuration into this textarea. #}
+                    <div hidden>{{ form_widget(form.field_configuration) }}</div>
+                    {{ form_errors(form.field_configuration) }}
+
+                    <div id="editor_holder" class="mb-3"></div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ module_url }}" class="btn btn-outline-secondary">{{ 'Cancel'|trans }}</a>
+                        <button type="submit" class="btn btn-success" data-testid="custom-contact-save">{{ 'Save'|trans({}, 'customcontact.bo.default-twig') }}</button>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts_extra %}
+    <script>
+        // No icon library matches the Bootstrap Icons of this back office: the buttons keep their text labels.
+        const jsonField = document.getElementById('{{ form.field_configuration.vars.id }}');
+
+        let startVal = [];
+        try {
+            startVal = JSON.parse(jsonField.value || '[]');
+        } catch (error) {
+            startVal = [];
+        }
+
+        const editor = new JSONEditor(
+            document.getElementById('editor_holder'),
+            {
+                theme: "bootstrap5",
+                disable_array_delete_last_row: true,
+                prompt_before_delete: true,
+                disable_collapse: true,
+                disable_edit_json: true,
+                disable_properties: true,
+                disable_array_delete_all_rows: true,
+                compact: false,
+                remove_button_labels: false,
+                startval: startVal,
+                schema: {
+                            "type": "array",
+                            "default": [],
+                            "title": "{{ 'Form fields configuration'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                            "items": {
+                                "type": "object",
+                                "title": "{{ 'Form field'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                "required": [
+                                    "label",
+                                    "required"
+                                ],
+                                "properties": {
+                                    "label": {
+                                        "type": "string",
+                                        "title": "Label"
+                                    },
+                                    "required": {
+                                        "type": "boolean",
+                                        "title": "{{ 'Is field required'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "examples": [
+                                            false,
+                                            true
+                                        ]
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": ["text","textarea", "file", "date", "select", 'select-contact', "checkbox", "radio"],
+                                        "options": {
+                                            "enum_titles" : [
+                                                "{{ 'Simple field'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Long text field'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'File upload'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Field date'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Field list'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Field list contacts'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Checkboxes'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                                "{{ 'Radios'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                            ]
+                                        },
+                                        "title": "{{ 'Field type'|trans({}, 'customcontact.bo.default-twig')|e('js') }}"
+                                    },
+                                    "Liste email contact": {
+                                        "title": "{{ 'Email'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "type": "array",
+                                        "options": {
+                                            "dependencies": {
+                                                "type": "select-contact"
+                                            }
+                                        },
+                                        "items": {
+                                            "properties": {
+                                                "email": {
+                                                    "type": "string",
+                                                    "title": "Email"
+                                                },
+                                                "label": {
+                                                    "type": "string",
+                                                    "title": "Label"
+                                                },
+                                            }
+                                        },
+                                    },
+                                    "Liste selection multiple": {
+                                        "title": "{{ 'Multiple selection'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "type": "boolean",
+                                        "options": {
+                                            "dependencies": {
+                                                "type": "select"
+                                            }
+                                        },
+                                        "examples": [
+                                            false,
+                                            true
+                                        ]
+                                    },
+                                    "Options select": {
+                                        "title": "{{ 'Options'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "type": "array",
+                                        "options": {
+                                            "dependencies": {
+                                                "type": "select"
+                                            }
+                                        },
+                                        "items": {
+                                            "type": "string",
+                                            "title": "Option"
+                                        },
+                                    },
+                                    "Labels cases a cocher": {
+                                        "title": "{{ 'Options'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "title": "Label"
+                                        },
+                                        "options": {
+                                            "dependencies": {
+                                                "type": "checkbox"
+                                            }
+                                        },
+                                    },
+                                    "Labels boutons radio": {
+                                        "title": "{{ 'Options'|trans({}, 'customcontact.bo.default-twig')|e('js') }}",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "title": "Label"
+                                        },
+                                        "options": {
+                                            "dependencies": {
+                                                "type": "radio"
+                                            }
+                                        },
+                                    },
+                                    "placeholder": {
+                                        "type": "string",
+                                        "title": "{{ 'Placeholder'|trans({}, 'customcontact.bo.default-twig')|e('js') }}"
+                                    }
+                                }
+                            }
+                        }
+            }
+        );
+
+        editor.on('change', () => {
+            jsonField.value = JSON.stringify(editor.getValue());
+        });
+    </script>
+{% endblock %}

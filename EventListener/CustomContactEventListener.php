@@ -1,100 +1,71 @@
 <?php
 
+declare(strict_types=1);
+
 namespace CustomContact\EventListener;
 
 use CustomContact\CustomContact;
 use CustomContact\Event\CustomContactEvent;
-use CustomContact\Model\CustomContactQuery;
+use CustomContact\Service\RecipientResolver;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Thelia\Core\Event\ActionEvent;
 use Thelia\Mailer\MailerFactory;
 use Thelia\Model\ConfigQuery;
 
 class CustomContactEventListener implements EventSubscriberInterface
 {
-    const SUBMIT = 'custom_contact_event_submit_form';
-
     public function __construct(
-        protected MailerFactory $mailer
+        protected MailerFactory $mailer,
+        private readonly RecipientResolver $recipientResolver,
     ) {
     }
 
-    public static function getSubscribedEvents()
+    /** @return array<string, array{string, int}> */
+    public static function getSubscribedEvents(): array
     {
         return [
-            CustomContactEvent::SUBMIT => ['sendCustomerContact', 128]
+            CustomContactEvent::SUBMIT => ['sendCustomerContact', 128],
         ];
     }
 
-    public function sendCustomerContact(CustomContactEvent $event)
+    public function sendCustomerContact(CustomContactEvent $event): void
     {
         $customContact = $event->getCustomContact();
 
-        $destinationEmails = array_map('trim', explode(',', $customContact->getEmail()));
+        $fields = json_decode((string) $customContact->getFieldConfiguration(), true, 512, \JSON_THROW_ON_ERROR);
 
-        $fields = json_decode($event->getCustomContact()->getFieldConfiguration(), true, 512, JSON_THROW_ON_ERROR);
+        $destinationEmails = $this->recipientResolver->resolve($fields, $event->getFields(), (string) $customContact->getEmail());
 
-        // check if the custom contact form has a select contact field
-        $hasSelectListContact = false;
-        $labelSelectListContact = '';
-        $selectedContact = false;
-
-        // we verify the select contact exists
-        foreach ($fields as $field) {
-            if (isset($field['type']) && $field['type'] === 'select-contact') {
-                $hasSelectListContact = true;
-                $labelSelectListContact = $field['label'];
-                break;
-            }
-        }
-
-        // and we verify the user selected a value in this select
-        if ($hasSelectListContact !== false) {
-            foreach ($event->getFields() as $key => $field) {
-                if ($labelSelectListContact === $key && filter_var($field, FILTER_VALIDATE_EMAIL)) {
-                    $selectedContact = $field;
-                    break;
-                }
-            }
-        }
-
-        if ($hasSelectListContact !== false && $selectedContact !== false) {
-            $this->sendEmail($selectedContact, $customContact->getTitle(), $event);
-            return;
-        }
-
-        if (empty($destinationEmails)) {
+        if ([] === $destinationEmails) {
             $destinationEmails = [ConfigQuery::getStoreEmail()];
         }
 
         foreach ($destinationEmails as $emailAddress) {
-            $this->sendEmail($emailAddress, $customContact->getTitle(), $event);
+            $this->sendEmail($emailAddress, (string) $customContact->getTitle(), $event);
         }
     }
 
-
-    protected function sendEmail(string $email, string $title, CustomContactEvent $event) {
+    protected function sendEmail(string $email, string $title, CustomContactEvent $event): void
+    {
         $emailService = $this->mailer->createEmailMessage(
             CustomContact::MAIL_CUSTOM_CONTACT,
-            [ConfigQuery::getStoreEmail() => $event->getCustomContact()->getTitle()],
+            [ConfigQuery::getStoreEmail() => $title],
             [$email => ConfigQuery::getStoreName()],
             [
                 'form_title' => $title,
                 'store_name' => ConfigQuery::getStoreName(),
-                'fields' => $event->getFields()
+                'fields' => $event->getFields(),
             ]
         );
 
-        foreach ($event->getFileFields() as $fileField) {
-            /** @var UploadedFile $file */
-            foreach ($fileField as $file) {
+        // A field posts one file or a list, at any depth in a forged request.
+        $files = $event->getFileFields();
+        array_walk_recursive($files, static function (mixed $file) use ($emailService): void {
+            if ($file instanceof UploadedFile) {
                 $emailService->attach($file->getContent(), $file->getClientOriginalName());
             }
-        }
+        });
 
-        // Override subject
         $emailService->subject($title);
 
         $this->mailer->send($emailService);

@@ -1,6 +1,9 @@
 <?php
 
-return array(
+declare(strict_types=1);
+
+return [
+    'Email' => 'E-mail',
     'Actions' => 'Actions',
     'Code' => 'Code',
     'CustomContact List' => 'CustomContact Liste',
@@ -13,10 +16,10 @@ return array(
     'Form configuration' => 'Configuration formulaire',
     'Form field' => 'Champ',
     'Form fields configuration' => 'Configuration des champs du formulaire',
-    "Field list" => "Champ liste",
-    "Field list contacts" => "Champ liste à contacts",
-    "Checkboxes" => "Cases à cocher",
-    "Radios" => "Boutons radios",
+    'Field list' => 'Champ liste',
+    'Field list contacts' => 'Champ liste à contacts',
+    'Checkboxes' => 'Cases à cocher',
+    'Radios' => 'Boutons radios',
     'Home' => 'Accueil',
     'Id' => 'Id',
     'Is field required' => 'Champ requis',
@@ -29,6 +32,9 @@ return array(
     'Simple field' => 'Champ texte simple',
     'Title' => 'Titre',
     'Update this custom contact form' => 'Mettre à jour ce formulaire',
-    "Multiple selection" => "Sélection multiple",
-    "Options" => "Options",
-);
+    'Multiple selection' => 'Sélection multiple',
+    'Options' => 'Options',
+    'Add a new form' => 'Ajouter un nouveau formulaire',
+    'No form yet' => 'Aucun formulaire',
+    'Delete this form ? This cannot be undone' => 'Supprimer ce formulaire ? Cette action est irréversible.',
+];

@@ -1,6 +1,8 @@
 <?php
 
-return array(
-    "Multiple selection" => "Multiple selection",
-    "Options" => "Options",
-);
+declare(strict_types=1);
+
+return [
+    'Multiple selection' => 'Multiple selection',
+    'Options' => 'Options',
+];

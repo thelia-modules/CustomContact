@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+    <div class="container-s pt-8 pb-14 lg:pt-12 lg:pb-30">
+        <h1 class="mb-4 h2">{{ title }}</h1>
+
+        {% if error %}
+            <p role="alert" class="Input-error mb-4">{{ error }}</p>
+        {% endif %}
+
+        <form action="/custom_contact/{{ code }}" method="post" enctype="multipart/form-data" class="flex flex-col gap-4">
+            {% for field in fields %}
+                {% set name = (field.name ?? field.label ?? '')|trim|replace({'[': '(', ']': ')'}) %}
+                {% set type = field.type ?? 'text' %}
+                {% set label = labels[loop.index0] %}
+                {% set posted = values[loop.index0] %}
+                {% set id = 'custom-contact-' ~ loop.index %}
+                {% set required = field.required ?? false %}
+
+                {% if type == 'checkbox' or type == 'radio' %}
+                    {% set choices = type == 'checkbox' ? (field['Labels cases a cocher'] ?? []) : (field['Labels boutons radio'] ?? []) %}
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="Input-label">{{ label }}{% if required %} *{% endif %}</legend>
+                        {% for choice in choices %}
+                            <label class="Checkbox{{ type == 'radio' ? ' Checkbox--radio' : '' }}">
+                                {# `required` on each box of a group would ask for all of them. #}
+                                <input type="{{ type }}" name="{{ name }}{{ type == 'checkbox' ? '[]' : '' }}" value="{{ choice }}"{% if choice in posted %} checked{% endif %}{% if required and (type == 'radio' or choices|length == 1) %} required{% endif %}>
+                                <span class="Checkbox__checkmark">{{ ux_icon('checkbox') }}</span>
+                                <span class="Checkbox__label">{{ choice }}</span>
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+                {% else %}
+                    {% set kind = type == 'textarea' ? 'TextArea' : (type in ['select', 'select-contact'] ? 'Select' : 'Input') %}
+                    <div class="{{ kind }}">
+                        <div class="{{ kind }}-header">
+                            <label class="{{ kind }}-label" for="{{ id }}">{{ label }}{% if required %} *{% endif %}</label>
+                        </div>
+
+                        {% if type == 'textarea' %}
+                            <div class="TextArea-blockInput">
+                                <textarea class="TextArea-input" id="{{ id }}" name="{{ name }}" rows="{{ field.rows ?? 10 }}" placeholder="{{ field.placeholder ?? '' }}"{% if required %} required{% endif %}>{{ posted|first }}</textarea>
+                            </div>
+                        {% elseif type == 'select' %}
+                            {% set multiple = field['Liste selection multiple'] ?? false %}
+                            <select class="Select-input" id="{{ id }}" name="{{ name }}{{ multiple ? '[]' : '' }}"{% if multiple %} multiple{% endif %}{% if required %} required{% endif %}>
+                                {% for option in field['Options select'] ?? [] %}
+                                    <option value="{{ option }}"{% if option in posted %} selected{% endif %}>{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                        {% elseif type == 'select-contact' %}
+                            <select class="Select-input" id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %}>
+                                {% for contact in field['Liste email contact'] ?? [] %}
+                                    {% set email = contact.email|default('')|trim %}
+                                    <option value="{{ email }}"{% if email in posted|map(value => value|trim) %} selected{% endif %}>{{ contact.label ?? contact.email ?? '' }}</option>
+                                {% endfor %}
+                            </select>
+                        {% elseif type == 'file' %}
+                            <input type="file" id="{{ id }}" name="{{ name }}[]" accept=".pdf,.jpg,.jpeg,.png" multiple{% if required %} required{% endif %}>
+                        {% else %}
+                            <div class="Input-blockInput">
+                                <input class="Input-input" type="{{ type }}" id="{{ id }}" name="{{ name }}" value="{{ posted|first }}" placeholder="{{ field.placeholder ?? '' }}"{% if required %} required{% endif %}>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            {# Honeypot: hidden from visitors, a bot that fills it is ignored. #}
+            <p hidden aria-hidden="true">
+                <label>Email <input type="text" name="_customer_email" tabindex="-1" autocomplete="off"></label>
+            </p>
+
+            <twig:Molecules:Button:Base text="{{ 'Validate'|trans({}, 'customcontact.fo.flexy') }}" type="submit" class="w-max mt-6" />
+        </form>
+    </div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{{ 'Hello,'|trans({}, 'customcontact.email.default', locale) }}
+{{ 'A new form has been submited from %store : %form_title'|trans({'%store': store_name, '%form_title': form_title}, 'customcontact.email.default', locale) }}
+
+{{ 'Here the data entered for each field :'|trans({}, 'customcontact.email.default', locale) }}
+
+{% for label, value in fields %}
+- {{ label|trans({}, 'customcontact.email.default', locale) }} : {{ value }}
+{% endfor %}
